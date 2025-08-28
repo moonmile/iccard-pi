@@ -132,4 +132,93 @@ class AuthController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * ユーザー固有の認証状態確認
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function getUserStatus(Request $request): JsonResponse
+    {
+        // バリデーション
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255',
+            'email' => 'nullable|email|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Invalid request parameters: ' . $validator->errors()->first()
+            ], 400);
+        }
+
+        try {
+            $name = $request->query('name');
+            $email = $request->query('email');
+
+            // ユーザーを検索（name は必須、email は任意の追加フィルタ）
+            $userQuery = User::where('name', $name);
+            if ($email) {
+                $userQuery->where('email', $email);
+            }
+            $user = $userQuery->first();
+
+            if (!$user) {
+                return response()->json([
+                    'status' => 'user_not_found',
+                    'user' => null,
+                    'authentication' => null
+                ]);
+            }
+
+            // 最新の認証情報を確認
+            $authData = Cache::get('latest_auth');
+
+            // 認証データが存在し、かつ該当ユーザーの認証である場合
+            if ($authData &&
+                isset($authData['user']) &&
+                $authData['user']['id'] === $user->id) {
+
+                return response()->json([
+                    'status' => 'authenticated',
+                    'user' => [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'email_verified_at' => $user->email_verified_at ? $user->email_verified_at->toISOString() : null,
+                        'created_at' => $user->created_at->toISOString(),
+                        'updated_at' => $user->updated_at->toISOString(),
+                    ],
+                    'authentication' => [
+                        'uid' => $authData['uid'],
+                        'reader-id' => $authData['reader-id'],
+                        'timestamp' => $authData['timestamp'],
+                        'authenticated_at' => $authData['timestamp']
+                    ]
+                ]);
+            }
+
+            // ユーザーは存在するが認証されていない
+            return response()->json([
+                'status' => 'unauthenticated',
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'email_verified_at' => $user->email_verified_at ? $user->email_verified_at->toISOString() : null,
+                    'created_at' => $user->created_at->toISOString(),
+                    'updated_at' => $user->updated_at->toISOString(),
+                ],
+                'authentication' => null
+            ]);
+
+        } catch (Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Internal server error'
+            ], 500);
+        }
+    }
 }

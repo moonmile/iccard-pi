@@ -1,103 +1,216 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect } from "react";
+
+interface UserAuthStatus {
+  status: "authenticated" | "unauthenticated" | "user_not_found";
+  user?: {
+    id: number;
+    name: string;
+    email: string;
+    email_verified_at: string | null;
+    created_at: string;
+    updated_at: string;
+  } | null;
+  authentication?: {
+    uid: string;
+    "reader-id": string;
+    timestamp: string;
+    authenticated_at: string;
+  } | null;
+}
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [userName, setUserName] = useState("");
+  const [isPolling, setIsPolling] = useState(false);
+  const [authStatus, setAuthStatus] = useState<UserAuthStatus | null>(null);
+  const [error, setError] = useState("");
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  useEffect(() => {
+    let intervalId: NodeJS.Timeout;
+
+    if (isPolling && userName.trim()) {
+      // 1秒ごとにポーリング
+      intervalId = setInterval(async () => {
+        try {
+          const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+          const response = await fetch(
+            `${apiBaseUrl}/api/auth/status/user?name=${encodeURIComponent(userName.trim())}`,
+            {
+              method: "GET",
+              headers: {
+                "Accept": "application/json",
+              },
+            }
+          );
+
+          if (response.ok) {
+            const data: UserAuthStatus = await response.json();
+            setAuthStatus(data);
+            setError("");
+
+            // 認証済みになったらポーリング停止
+            if (data.status === "authenticated") {
+              setIsPolling(false);
+            }
+          } else {
+            setError("API通信エラーが発生しました");
+          }
+        } catch (err) {
+          setError("ネットワークエラーが発生しました");
+          console.error("Polling error:", err);
+        }
+      }, 1000);
+    }
+
+    return () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
+    };
+  }, [isPolling, userName]);
+
+  const handleStartPolling = () => {
+    if (!userName.trim()) {
+      setError("ユーザー名を入力してください");
+      return;
+    }
+    setError("");
+    setAuthStatus(null);
+    setIsPolling(true);
+  };
+
+  const handleStopPolling = () => {
+    setIsPolling(false);
+  };
+
+  const handleReset = () => {
+    setIsPolling(false);
+    setAuthStatus(null);
+    setError("");
+    setUserName("");
+  };
+
+  return (
+    <div className="font-sans min-h-screen bg-gray-50 flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-6">
+        <div className="text-center mb-8">
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            IC-Card 認証システム
+          </h1>
+          <p className="text-gray-600">
+            ユーザー名を入力してIC-Cardをリーダーにかざしてください
+          </p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+
+        <div className="space-y-4">
+          {/* ユーザー名入力 */}
+          <div>
+            <label htmlFor="userName" className="block text-sm font-medium text-gray-700 mb-2">
+              ユーザー名
+            </label>
+            <input
+              id="userName"
+              type="text"
+              value={userName}
+              onChange={(e) => setUserName(e.target.value)}
+              disabled={isPolling}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+              placeholder="ユーザー名を入力"
+            />
+          </div>
+
+          {/* 操作ボタン */}
+          <div className="flex gap-2">
+            {!isPolling ? (
+              <button
+                onClick={handleStartPolling}
+                className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                認証開始
+              </button>
+            ) : (
+              <button
+                onClick={handleStopPolling}
+                className="flex-1 bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
+              >
+                認証停止
+              </button>
+            )}
+            <button
+              onClick={handleReset}
+              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500"
+            >
+              リセット
+            </button>
+          </div>
+
+          {/* ポーリング状態表示 */}
+          {isPolling && (
+            <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
+              <div className="flex items-center">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
+                <span className="text-blue-800">IC-Cardの読み取りを待機中...</span>
+              </div>
+              <p className="text-sm text-blue-600 mt-1">
+                {userName} さんの認証を確認しています
+              </p>
+            </div>
+          )}
+
+          {/* エラー表示 */}
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-4">
+              <p className="text-red-800">{error}</p>
+            </div>
+          )}
+
+          {/* 認証状態表示 */}
+          {authStatus && (
+            <div className="border rounded-md p-4">
+              {authStatus.status === "authenticated" && (
+                <div className="bg-green-50 border border-green-200 rounded-md p-4">
+                  <h3 className="text-green-800 font-semibold mb-2">認証成功！</h3>
+                  <div className="text-sm text-green-700">
+                    <p><strong>ユーザー:</strong> {authStatus.user?.name}</p>
+                    <p><strong>メール:</strong> {authStatus.user?.email}</p>
+                    <p><strong>IC-Card UID:</strong> {authStatus.authentication?.uid}</p>
+                    <p><strong>リーダーID:</strong> {authStatus.authentication?.["reader-id"]}</p>
+                    <p><strong>認証時刻:</strong> {authStatus.authentication?.authenticated_at}</p>
+                  </div>
+                </div>
+              )}
+
+              {authStatus.status === "unauthenticated" && authStatus.user && (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4">
+                  <h3 className="text-yellow-800 font-semibold mb-2">認証待機中</h3>
+                  <div className="text-sm text-yellow-700">
+                    <p><strong>ユーザー:</strong> {authStatus.user.name}</p>
+                    <p><strong>メール:</strong> {authStatus.user.email}</p>
+                    <p className="mt-2">IC-Cardをリーダーにかざしてください</p>
+                  </div>
+                </div>
+              )}
+
+              {authStatus.status === "user_not_found" && (
+                <div className="bg-red-50 border border-red-200 rounded-md p-4">
+                  <h3 className="text-red-800 font-semibold mb-2">ユーザーが見つかりません</h3>
+                  <p className="text-sm text-red-700">
+                    入力されたユーザー名 &quot;{userName}&quot; は登録されていません
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* システム情報 */}
+        <div className="mt-8 pt-4 border-t border-gray-200 text-center">
+          <p className="text-xs text-gray-500">
+            IC-Card Authentication System v1.0.0
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

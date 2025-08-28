@@ -22,4 +22,5 @@ Route::get('/health', [HealthController::class, 'check']);
 Route::prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
     Route::get('/status', [AuthController::class, 'status']);
+    Route::get('/status/user', [AuthController::class, 'getUserStatus']);
 });

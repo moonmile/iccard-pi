@@ -156,6 +156,87 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/auth/status/user:
+    get:
+      summary: ユーザー指定認証状態確認
+      description: ユーザー名を指定してIC-Card認証状態をポーリングで確認する
+      operationId: getUserAuthStatus
+      tags:
+        - Authentication
+      parameters:
+        - name: name
+          in: query
+          description: 確認したいユーザー名
+          required: true
+          schema:
+            type: string
+            example: "田中太郎"
+        - name: email
+          in: query
+          description: 確認したいユーザーのメールアドレス（オプション）
+          required: false
+          schema:
+            type: string
+            format: email
+            example: "tanaka@example.com"
+      responses:
+        '200':
+          description: ユーザー認証状態取得成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAuthStatusResponse'
+              examples:
+                authenticated:
+                  summary: 指定ユーザーが認証済み
+                  value:
+                    status: "authenticated"
+                    user:
+                      id: 1
+                      name: "田中太郎"
+                      email: "tanaka@example.com"
+                      email_verified_at: "2025-08-28T09:00:00Z"
+                      created_at: "2025-08-01T10:00:00Z"
+                      updated_at: "2025-08-28T10:30:00Z"
+                    authentication:
+                      uid: "01234567890ABCDEF"
+                      reader-id: "PaSoRi-001"
+                      timestamp: "2025-08-28T10:30:00Z"
+                      authenticated_at: "2025-08-28T10:30:00Z"
+                unauthenticated:
+                  summary: 指定ユーザーが未認証
+                  value:
+                    status: "unauthenticated"
+                    user:
+                      id: 1
+                      name: "田中太郎"
+                      email: "tanaka@example.com"
+                      email_verified_at: "2025-08-28T09:00:00Z"
+                      created_at: "2025-08-01T10:00:00Z"
+                      updated_at: "2025-08-28T10:30:00Z"
+                    authentication: null
+                user_not_found:
+                  summary: 指定ユーザーが見つからない
+                  value:
+                    status: "user_not_found"
+                    user: null
+                    authentication: null
+        '400':
+          description: リクエストパラメータエラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "ValidationError"
+                message: "User name is required"
+        '500':
+          description: サーバーエラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     LoginRequest:
@@ -241,6 +322,74 @@ components:
               format: email
               description: メールアドレス
               example: "tanaka@example.com"
+
+    UserAuthStatusResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: ["authenticated", "unauthenticated", "user_not_found"]
+          description: ユーザーの認証状態
+          example: "authenticated"
+        user:
+          type: object
+          nullable: true
+          description: ユーザー情報
+          properties:
+            id:
+              type: integer
+              description: ユーザーID
+              example: 1
+            name:
+              type: string
+              description: ユーザー名
+              example: "田中太郎"
+            email:
+              type: string
+              format: email
+              description: メールアドレス
+              example: "tanaka@example.com"
+            email_verified_at:
+              type: string
+              format: date-time
+              nullable: true
+              description: メール認証日時
+              example: "2025-08-28T09:00:00Z"
+            created_at:
+              type: string
+              format: date-time
+              description: ユーザー作成日時
+              example: "2025-08-01T10:00:00Z"
+            updated_at:
+              type: string
+              format: date-time
+              description: ユーザー更新日時
+              example: "2025-08-28T10:30:00Z"
+        authentication:
+          type: object
+          nullable: true
+          description: 認証情報（認証済みの場合のみ）
+          properties:
+            uid:
+              type: string
+              description: 認証に使用されたIC-CardのUID
+              example: "01234567890ABCDEF"
+            reader-id:
+              type: string
+              description: 認証に使用されたリーダーID
+              example: "PaSoRi-001"
+            timestamp:
+              type: string
+              format: date-time
+              description: カード読み取り時刻
+              example: "2025-08-28T10:30:00Z"
+            authenticated_at:
+              type: string
+              format: date-time
+              description: 認証完了時刻
+              example: "2025-08-28T10:30:00Z"
 
     HealthResponse:
       type: object
