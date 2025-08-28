@@ -1,0 +1,36 @@
+# IC-Card を使ったアプリ認証システム
+
+## 概要
+
+1. ブラウザで Web アプリケーションを起動して、認証待ちになる
+2. IC-Card リーダーに IC-Card をセットする
+3. IC-Card リーダーが IC-Card を読み取り、UID を認証サーバーに送信する
+4. 認証サーバーが UID を確認し、認証結果を Web アプリケーションに送信する（あるいは Web アプリケーションがポーリングする）
+5. Web アプリケーションが認証結果に応じて、ログイン成功または失敗の画面を表示する
+
+## システム構成
+
+- src/
+    - iccard-pi-reader: IC-Card リーダー
+        - Windows 環境で python スクリプトを動かす
+        - Raspberry Pi 上で Python スクリプトを動かす
+    - iccard-pi-webapi: 認証サーバー
+        - Laravel を使用して REST API を実装
+        - UID を受け取り、認証を行う
+        - Web アプリからポーリングを受け付ける
+        - 認証情報を Web アプリに送信する
+    - iccard-pi-client: Web アプリケーション
+        - React を使用してフロントエンドを実装
+        - アクセス時に認証待ち画面を表示
+        - 認証結果に応じて、ログイン成功または失敗の画面を表示
+        - ログイン以降は、通常の Web アプリケーションとして動作
+
+## 開発環境
+
+- .venv
+    - Python 3.x
+- Laravel
+    - PHP 8.x
+    - Composer
+    - Sail
+    
