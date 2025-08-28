@@ -33,4 +33,19 @@
     - PHP 8.x
     - Composer
     - Sail
-    
+
+## 設計
+
+### openapi
+
+iccard-pi-reader から iccard-pi-webapi へのリクエスト
+- /api/auth/login
+  - POST
+  - Request Body: { "uid": "string", "timestamp": "string", "reader-id": "string" }
+  - Response: { "status": "success" | "error", "message": "string" }
+
+iccard-pi-client から iccard-pi-webapi へのリクエスト（1分ほどポーリング）
+- /api/auth/status
+  - GET
+  - Response: { "status": "authenticated" | "unauthenticated", "uid": "string", "reader-id": "string", "timestamp": "string", 
+        "user": { "id": "number", "name": "string", "email": "string" } | null }

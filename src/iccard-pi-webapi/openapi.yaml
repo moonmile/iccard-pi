@@ -1,0 +1,228 @@
+openapi: 3.0.3
+info:
+  title: IC-Card Authentication API
+  description: IC-Cardを使ったアプリ認証システムのAPI
+  version: 1.0.0
+  contact:
+    name: IC-Card Authentication System
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+  - url: http://localhost:80
+    description: Laravel Sail environment
+
+paths:
+  /api/auth/login:
+    post:
+      summary: IC-Card認証ログイン
+      description: IC-Cardリーダーから送信されるUID情報を受け取り、認証を行う
+      operationId: authenticateCard
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              uid: "01234567890ABCDEF"
+              timestamp: "2025-08-28T10:30:00Z"
+              reader-id: "PaSoRi-001"
+      responses:
+        '200':
+          description: 認証処理成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              examples:
+                success:
+                  summary: 認証成功
+                  value:
+                    status: "success"
+                    message: "Authentication successful"
+                error:
+                  summary: 認証失敗
+                  value:
+                    status: "error"
+                    message: "Invalid card or unauthorized access"
+        '400':
+          description: リクエストパラメータエラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: サーバーエラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/auth/status:
+    get:
+      summary: 認証状態確認
+      description: Webアプリケーションから認証状態をポーリングで確認する
+      operationId: getAuthStatus
+      tags:
+        - Authentication
+      parameters:
+        - name: session_id
+          in: query
+          description: セッションID（オプション）
+          required: false
+          schema:
+            type: string
+            example: "session_abc123"
+      responses:
+        '200':
+          description: 認証状態取得成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+              examples:
+                authenticated:
+                  summary: 認証済み
+                  value:
+                    status: "authenticated"
+                    uid: "01234567890ABCDEF"
+                    reader-id: "PaSoRi-001"
+                    timestamp: "2025-08-28T10:30:00Z"
+                    user:
+                      id: 1
+                      name: "田中太郎"
+                      email: "tanaka@example.com"
+                      email_verified_at: "2025-08-28T09:00:00Z"
+                      created_at: "2025-08-01T10:00:00Z"
+                      updated_at: "2025-08-28T10:30:00Z"
+                unauthenticated:
+                  summary: 未認証
+                  value:
+                    status: "unauthenticated"
+                    uid: null
+                    reader-id: null
+                    timestamp: null
+                    user: null
+        '500':
+          description: サーバーエラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - uid
+        - timestamp
+        - reader-id
+      properties:
+        uid:
+          type: string
+          description: IC-CardのUID（16進数文字列）
+          example: "01234567890ABCDEF"
+          pattern: "^[0-9A-Fa-f]+$"
+        timestamp:
+          type: string
+          format: date-time
+          description: 読み取り時刻（ISO 8601形式）
+          example: "2025-08-28T10:30:00Z"
+        reader-id:
+          type: string
+          description: IC-Cardリーダーの識別子
+          example: "PaSoRi-001"
+          maxLength: 50
+
+    LoginResponse:
+      type: object
+      required:
+        - status
+        - message
+      properties:
+        status:
+          type: string
+          enum: ["success", "error"]
+          description: 認証結果
+          example: "success"
+        message:
+          type: string
+          description: 認証結果メッセージ
+          example: "Authentication successful"
+
+    StatusResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: ["authenticated", "unauthenticated"]
+          description: 認証状態
+          example: "authenticated"
+        uid:
+          type: string
+          nullable: true
+          description: 認証されたIC-CardのUID
+          example: "01234567890ABCDEF"
+        reader-id:
+          type: string
+          nullable: true
+          description: 認証に使用されたリーダーID
+          example: "PaSoRi-001"
+        timestamp:
+          type: string
+          format: date-time
+          nullable: true
+          description: 認証時刻
+          example: "2025-08-28T10:30:00Z"
+        user:
+          type: object
+          nullable: true
+          description: 認証されたユーザー情報
+          properties:
+            id:
+              type: integer
+              description: ユーザーID
+              example: 1
+            name:
+              type: string
+              description: ユーザー名
+              example: "田中太郎"
+            email:
+              type: string
+              format: email
+              description: メールアドレス
+              example: "tanaka@example.com"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: エラータイプ
+          example: "ValidationError"
+        message:
+          type: string
+          description: エラーメッセージ
+          example: "Invalid request parameters"
+
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API認証キー（必要に応じて実装）
+
+tags:
+  - name: Authentication
+    description: IC-Card認証関連のAPI
