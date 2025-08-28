@@ -10,11 +10,52 @@ info:
 
 servers:
   - url: http://localhost:8000
-    description: Local development server
-  - url: http://localhost:80
-    description: Laravel Sail environment
+    description: Local development server (Laravel Sail)
+  - url: http://localhost
+    description: Production environment
 
 paths:
+  /api/health:
+    get:
+      summary: ヘルスチェック
+      description: システムの動作状態を確認するためのヘルスチェックAPI
+      operationId: healthCheck
+      tags:
+        - System
+      responses:
+        '200':
+          description: システム正常
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: "ok"
+                timestamp: "2025-08-28T10:30:00Z"
+                version: "1.0.0"
+                database: "connected"
+                services:
+                  - name: "mysql"
+                    status: "healthy"
+                  - name: "redis"
+                    status: "healthy"
+        '503':
+          description: システム異常
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: "error"
+                timestamp: "2025-08-28T10:30:00Z"
+                version: "1.0.0"
+                database: "disconnected"
+                services:
+                  - name: "mysql"
+                    status: "unhealthy"
+                  - name: "redis"
+                    status: "healthy"
+
   /api/auth/login:
     post:
       summary: IC-Card認証ログイン
@@ -201,6 +242,51 @@ components:
               description: メールアドレス
               example: "tanaka@example.com"
 
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - timestamp
+        - version
+      properties:
+        status:
+          type: string
+          enum: ["ok", "error"]
+          description: システムの状態
+          example: "ok"
+        timestamp:
+          type: string
+          format: date-time
+          description: ヘルスチェック実行時刻
+          example: "2025-08-28T10:30:00Z"
+        version:
+          type: string
+          description: アプリケーションバージョン
+          example: "1.0.0"
+        database:
+          type: string
+          enum: ["connected", "disconnected"]
+          description: データベース接続状態
+          example: "connected"
+        services:
+          type: array
+          description: 各サービスの状態
+          items:
+            type: object
+            required:
+              - name
+              - status
+            properties:
+              name:
+                type: string
+                description: サービス名
+                example: "mysql"
+              status:
+                type: string
+                enum: ["healthy", "unhealthy"]
+                description: サービス状態
+                example: "healthy"
+
     ErrorResponse:
       type: object
       required:
@@ -224,5 +310,7 @@ components:
       description: API認証キー（必要に応じて実装）
 
 tags:
+  - name: System
+    description: システム管理関連のAPI
   - name: Authentication
     description: IC-Card認証関連のAPI
