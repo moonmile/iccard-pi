@@ -49,3 +49,31 @@ iccard-pi-client から iccard-pi-webapi へのリクエスト（1分ほどポ�
   - GET
   - Response: { "status": "authenticated" | "unauthenticated", "uid": "string", "reader-id": "string", "timestamp": "string", 
         "user": { "id": "number", "name": "string", "email": "string" } | null }
+
+## 簡単な使い方
+
+1. iccard-pi-webapi のセットアップ
+   - `.env` ファイルを作成し、データベース接続情報を設定
+   - `composer install` を実行して依存関係をインストール
+   - `php artisan migrate` を実行してデータベースをセットアップ
+   - `php artisan serve` を実行してサーバーを起動
+2. iccard-pi-reader のセットアップ
+   - `.env` ファイルを作成し、API のベース URL とリーダー ID を設定
+   - 必要な Python ライブラリをインストール
+   - スクリプトを実行してリーダーを起動
+3. iccard-pi-client のセットアップ
+   - `.env` ファイルを作成し、API のベース URL を設定
+   - 必要な Node.js ライブラリをインストール
+   - アプリケーションを起動
+4. 動作確認
+   - 各コンポーネントが正しく連携しているか確認
+   - IC-Card をリーダーにかざして認証フローをテスト
+
+## Author
+
+Tomoaki Masuda
+
+## ライセンス
+
+MIT License
+
